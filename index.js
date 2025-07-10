@@ -4,7 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const app = express();
 const port = process.env.PORT || 5000;
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 app.use(cors());
 app.use(express.json());
 
@@ -50,6 +50,29 @@ async function run() {
             const result = await userCollection.insertOne(usersBody)
             res.send(result)
         })
+
+        app.put('/users/:id/role', async (req, res) => {
+            const { id } = req.params;
+            const { role } = req.body;
+
+            if (!['user', 'seller'].includes(role)) {
+                return res.status(400).json({ message: 'Invalid role' });
+            }
+
+            const filter = { _id: new ObjectId(id) };
+            const updateDoc = {
+                $set: {
+                    userRole: role
+                }
+            };
+
+            const result = await userCollection.updateOne(filter, updateDoc);
+            if (result.modifiedCount === 0) {
+                return res.status(404).json({ message: 'User not found or role already set' });
+            }
+
+            res.json({ message: 'Role updated successfully' });
+        });
         // Send a ping to confirm a successful connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
