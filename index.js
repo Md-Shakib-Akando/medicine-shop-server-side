@@ -82,6 +82,24 @@ async function run() {
 
             res.json({ message: 'Role updated successfully' });
         });
+
+        app.patch('/users/:email', async (req, res) => {
+            const email = req.params.email;
+            const { userName, userphoto } = req.body;
+
+            const result = await userCollection.updateOne(
+                { userEmail: email },
+                {
+                    $set: {
+                        userName,
+                        userphoto
+                    }
+                }
+            );
+
+            res.send(result);
+        });
+
         // Send a ping to confirm a successful connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
