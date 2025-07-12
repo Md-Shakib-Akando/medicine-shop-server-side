@@ -54,8 +54,15 @@ async function run() {
             res.send(result)
         })
 
+        app.delete('/medicines/:id', async (req, res) => {
+            const id = req.params.id
+            const result = await medicineCollection.deleteOne({ _id: new ObjectId(id) })
+            res.send(result)
+        })
+
         app.post('/medicines', async (req, res) => {
             const newMedicine = req.body
+            newMedicine.createdAt = new Date();
             const result = await medicineCollection.insertOne(newMedicine)
             res.send(result)
         })
