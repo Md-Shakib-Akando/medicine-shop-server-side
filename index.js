@@ -80,6 +80,31 @@ async function run() {
             res.send(result)
         })
 
+        app.put('/medicines/:id', async (req, res) => {
+            const { id } = req.params;
+            const updatedMedicine = req.body;
+
+            const result = await medicineCollection.updateOne(
+                { _id: new ObjectId(id) },
+                {
+                    $set: {
+                        itemName: updatedMedicine.itemName,
+                        genericName: updatedMedicine.genericName,
+                        description: updatedMedicine.description,
+                        category: updatedMedicine.category,
+                        company: updatedMedicine.company,
+                        massUnit: updatedMedicine.massUnit,
+                        price: updatedMedicine.price,
+                        discount: updatedMedicine.discount,
+                        image: updatedMedicine.image,
+                    }
+                }
+            );
+
+            res.send(result);
+        });
+
+
         app.put('/users/:id/role', async (req, res) => {
             const { id } = req.params;
             const { role } = req.body;
