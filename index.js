@@ -48,6 +48,12 @@ async function run() {
             res.send({ userRole: user.userRole || 'user' });
         });
 
+        app.get('/medicines', async (req, res) => {
+
+            const result = await medicineCollection.find().toArray()
+            res.send(result)
+        })
+
         app.post('/medicines', async (req, res) => {
             const newMedicine = req.body
             const result = await medicineCollection.insertOne(newMedicine)
