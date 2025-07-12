@@ -32,6 +32,7 @@ async function run() {
 
         const db = client.db('Medicine-shop-server')
         const userCollection = db.collection('users')
+        const medicineCollection = db.collection('medicine')
 
         app.get('/users', async (req, res) => {
             const result = await userCollection.find().toArray()
@@ -46,6 +47,12 @@ async function run() {
             }
             res.send({ userRole: user.userRole || 'user' });
         });
+
+        app.post('/medicines', async (req, res) => {
+            const newMedicine = req.body
+            const result = await medicineCollection.insertOne(newMedicine)
+            res.send(result)
+        })
 
         app.post('/users', async (req, res) => {
             const usersBody = req.body
