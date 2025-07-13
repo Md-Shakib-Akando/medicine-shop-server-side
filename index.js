@@ -33,6 +33,8 @@ async function run() {
         const db = client.db('Medicine-shop-server')
         const userCollection = db.collection('users')
         const medicineCollection = db.collection('medicine')
+        const categoryCollection = db.collection('categories');
+
 
         app.get('/users', async (req, res) => {
             const result = await userCollection.find().toArray()
@@ -66,6 +68,18 @@ async function run() {
             const result = await medicineCollection.insertOne(newMedicine)
             res.send(result)
         })
+
+
+        app.post('/categories', async (req, res) => {
+            const category = req.body;
+
+            if (!category.name || !category.image) {
+                return res.status(400).json({ message: 'Category name and image are required.' });
+            }
+
+            const result = await categoryCollection.insertOne(category);
+            res.send(result);
+        });
 
         app.post('/users', async (req, res) => {
             const usersBody = req.body
