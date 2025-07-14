@@ -34,6 +34,7 @@ async function run() {
         const userCollection = db.collection('users')
         const medicineCollection = db.collection('medicine')
         const categoryCollection = db.collection('categories');
+        const advertisementCollection = db.collection('banner');
 
 
         app.get('/users', async (req, res) => {
@@ -61,6 +62,12 @@ async function run() {
             res.send(categories);
         });
 
+        app.get('/medicines/category/:name', async (req, res) => {
+            const categoryName = req.params.name;
+            const result = await medicineCollection.find({ category: categoryName }).toArray();
+            res.send(result);
+        });
+
         app.get('/medicines/latest', async (req, res) => {
             try {
                 const medicines = await medicineCollection
@@ -74,6 +81,11 @@ async function run() {
             }
         });
 
+        app.get('/advertisements', async (req, res) => {
+            const result = await advertisementCollection.find().toArray();
+            res.send(result);
+        });
+
 
         app.delete('/medicines/:id', async (req, res) => {
             const id = req.params.id
@@ -85,6 +97,8 @@ async function run() {
             const result = await categoryCollection.deleteOne({ _id: new ObjectId(id) })
             res.send(result)
         })
+
+
 
         app.post('/medicines', async (req, res) => {
             const newMedicine = req.body
@@ -118,6 +132,13 @@ async function run() {
             const result = await userCollection.insertOne(usersBody)
             res.send(result)
         })
+
+        app.post('/advertisements', async (req, res) => {
+            const addData = req.body;
+
+            const result = await advertisementCollection.insertOne(addData);
+            res.send(result);
+        });
 
         app.put('/medicines/:id', async (req, res) => {
             const { id } = req.params;
