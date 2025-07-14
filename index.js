@@ -151,6 +151,17 @@ async function run() {
             res.send(result);
         });
 
+        app.patch('/advertisements/:id', async (req, res) => {
+            const id = req.params.id;
+            const { status } = req.body;
+
+            const result = await advertisementCollection.updateOne(
+                { _id: new ObjectId(id) },
+                { $set: { status } }
+            );
+            res.send(result);
+        });
+
         app.put('/medicines/:id', async (req, res) => {
             const { id } = req.params;
             const updatedMedicine = req.body;
