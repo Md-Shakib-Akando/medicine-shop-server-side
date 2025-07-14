@@ -56,9 +56,33 @@ async function run() {
             res.send(result)
         })
 
+        app.get('/categories', async (req, res) => {
+            const categories = await categoryCollection.find().toArray();
+            res.send(categories);
+        });
+
+        app.get('/medicines/latest', async (req, res) => {
+            try {
+                const medicines = await medicineCollection
+                    .find()
+                    .sort({ createdAt: -1 })
+                    .limit(8)
+                    .toArray();
+                res.send(medicines);
+            } catch (error) {
+                res.status(500).send({ message: 'Server Error' });
+            }
+        });
+
+
         app.delete('/medicines/:id', async (req, res) => {
             const id = req.params.id
             const result = await medicineCollection.deleteOne({ _id: new ObjectId(id) })
+            res.send(result)
+        })
+        app.delete('/categories/:id', async (req, res) => {
+            const id = req.params.id
+            const result = await categoryCollection.deleteOne({ _id: new ObjectId(id) })
             res.send(result)
         })
 
@@ -68,6 +92,7 @@ async function run() {
             const result = await medicineCollection.insertOne(newMedicine)
             res.send(result)
         })
+
 
 
         app.post('/categories', async (req, res) => {
