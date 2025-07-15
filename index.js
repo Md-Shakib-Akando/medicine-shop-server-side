@@ -3,6 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const app = express();
+const stripe = require('stripe')(process.env.DB_PAYMENT_KEY);
 const port = process.env.PORT || 5000;
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 app.use(cors());
@@ -35,7 +36,8 @@ async function run() {
         const medicineCollection = db.collection('medicine')
         const categoryCollection = db.collection('categories');
         const advertisementCollection = db.collection('banner');
-        const cartCollection = db.collection('cats');
+        const cartCollection = db.collection('carts');
+        const paymentCollection = db.collection('payment');
 
 
         app.get('/users', async (req, res) => {
@@ -106,6 +108,9 @@ async function run() {
             res.send(result)
         });
 
+
+
+
         app.delete('/advertisements/:id', async (req, res) => {
             const id = req.params.id
             const result = await advertisementCollection.deleteOne({ _id: new ObjectId(id) })
@@ -171,6 +176,8 @@ async function run() {
             res.send(result)
         })
 
+
+
         app.post('/advertisements', async (req, res) => {
             const addData = req.body;
 
@@ -192,7 +199,66 @@ async function run() {
             const result = await cartCollection.insertOne(cartItem);
             res.send(result);
         });
+        app.get('/invoice/payment/:transactionId', async (req, res) => {
+            const transactionId = req.params.transactionId;
 
+            try {
+                const payment = await paymentCollection.findOne({ transactionId: transactionId });
+
+                if (!payment) {
+                    return res.status(404).json({ message: "Invoice not found" });
+                }
+
+                res.send(payment);
+            } catch (error) {
+                console.error("Failed to fetch invoice:", error);
+                res.status(500).json({ message: "Internal server error" });
+            }
+        });
+
+
+        app.post('/create-payment-intent', async (req, res) => {
+            try {
+                const { subTotal } = req.body;
+                if (!subTotal || subTotal <= 0) {
+                    return res.status(400).json({ error: 'Invalid amount' });
+                }
+
+                const paymentIntent = await stripe.paymentIntents.create({
+                    amount: Math.round(subTotal * 100), // convert to cents
+                    currency: 'usd',
+                    payment_method_types: ['card'],
+                });
+
+                res.json({ clientSecret: paymentIntent.client_secret });
+            } catch (error) {
+                console.error('Error creating payment intent:', error);
+                res.status(500).json({ error: 'Internal server error' });
+            }
+        });
+
+        // Save payment info
+        app.post('/payments', async (req, res) => {
+            try {
+                const paymentData = req.body;
+
+                if (!paymentData.transactionId) {
+                    return res.status(400).json({ error: 'Transaction ID missing' });
+                }
+
+                // Save payment data to MongoDB
+                const result = await paymentCollection.insertOne({
+                    ...paymentData,
+                    status: paymentData.status || 'Pending',
+                    createdAt: new Date(),
+                });
+
+                res.json({ paymentResult: result });
+            } catch (error) {
+                console.error('Error saving payment:', error);
+                res.status(500).json({ error: 'Failed to save payment' });
+            }
+        });
 
         app.patch('/advertisements/:id', async (req, res) => {
             const id = req.params.id;
@@ -202,6 +268,17 @@ async function run() {
                 { _id: new ObjectId(id) },
                 { $set: { status } }
             );
+            res.send(result);
+        });
+        app.patch('/cart/:id', async (req, res) => {
+            const { id } = req.params;
+            const { quantity } = req.body;
+
+            const result = await cartCollection.updateOne(
+                { _id: new ObjectId(id) },
+                { $set: { quantity: quantity } }
+            );
+
             res.send(result);
         });
 
