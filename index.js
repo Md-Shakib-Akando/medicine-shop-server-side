@@ -35,6 +35,7 @@ async function run() {
         const medicineCollection = db.collection('medicine')
         const categoryCollection = db.collection('categories');
         const advertisementCollection = db.collection('banner');
+        const cartCollection = db.collection('cats');
 
 
         app.get('/users', async (req, res) => {
@@ -95,6 +96,15 @@ async function run() {
             const result = await advertisementCollection.find({ status: true }).toArray();
             res.send(result);
         });
+        app.get('/cart', async (req, res) => {
+            const result = await cartCollection.find().toArray();
+            res.send(result);
+        });
+        app.get('/cart/:email', async (req, res) => {
+            const email = req.params.email;
+            const result = await cartCollection.find({ userEmail: email }).toArray()
+            res.send(result)
+        });
 
         app.delete('/advertisements/:id', async (req, res) => {
             const id = req.params.id
@@ -154,6 +164,22 @@ async function run() {
             const result = await advertisementCollection.insertOne(addData);
             res.send(result);
         });
+
+        app.post('/cart', async (req, res) => {
+            const cartItem = req.body;
+            const existingItem = await cartCollection.findOne({
+                userEmail: cartItem.userEmail,
+                medicineId: cartItem.medicineId
+            });
+
+            if (existingItem) {
+                return res.send({ exists: true, message: 'Already in cart' });
+            }
+
+            const result = await cartCollection.insertOne(cartItem);
+            res.send(result);
+        });
+
 
         app.patch('/advertisements/:id', async (req, res) => {
             const id = req.params.id;
