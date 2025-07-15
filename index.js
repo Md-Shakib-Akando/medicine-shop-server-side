@@ -123,6 +123,19 @@ async function run() {
             res.send(result)
         })
 
+        app.delete('/cart/clear/:email', async (req, res) => {
+            const email = req.params.email;
+            const result = await cartCollection.deleteMany({ userEmail: email });
+            res.send(result);
+        });
+
+        app.delete('/cart/:id', async (req, res) => {
+            const id = req.params.id;
+            const result = await cartCollection.deleteOne({ _id: new ObjectId(id) });
+            res.send(result);
+        });
+
+
 
 
         app.post('/medicines', async (req, res) => {
