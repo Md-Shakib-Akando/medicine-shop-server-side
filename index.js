@@ -91,6 +91,10 @@ async function run() {
             const result = await advertisementCollection.find({ sellerEmail: email }).toArray();
             res.send(result);
         });
+        app.get('/advertisements/approved', async (req, res) => {
+            const result = await advertisementCollection.find({ status: true }).toArray();
+            res.send(result);
+        });
 
         app.delete('/advertisements/:id', async (req, res) => {
             const id = req.params.id
