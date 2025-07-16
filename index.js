@@ -216,6 +216,38 @@ async function run() {
             }
         });
 
+        app.get('/payments/history/:email', async (req, res) => {
+            const email = req.params.email;
+            try {
+                const result = await paymentCollection
+                    .find({ email: email })  // or use { userEmail: email } if field is different
+                    .sort({ createdAt: -1 }) // optional: sort newest first
+                    .toArray();
+
+                res.send(result);
+            } catch (error) {
+                console.error("Error fetching payment history:", error);
+                res.status(500).send({ message: "Internal Server Error" });
+            }
+        });
+
+
+
+        app.get('/payments', async (req, res) => {
+            const email = req.params.email;
+            try {
+                const result = await paymentCollection
+                    .find({ userEmail: email })
+                    .toArray();
+
+                res.send(result);
+            } catch (error) {
+                console.error("Error fetching payment history:", error);
+                res.status(500).send({ message: "Internal Server Error" });
+            }
+        });
+
+
 
         app.post('/create-payment-intent', async (req, res) => {
             try {
@@ -249,7 +281,7 @@ async function run() {
                 // Save payment data to MongoDB
                 const result = await paymentCollection.insertOne({
                     ...paymentData,
-                    status: paymentData.status || 'Pending',
+                    status: 'Pending',
                     createdAt: new Date(),
                 });
 
