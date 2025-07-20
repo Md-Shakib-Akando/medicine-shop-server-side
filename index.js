@@ -64,23 +64,15 @@ async function run() {
             }
         };
 
-        const verifyAdmin = async (req, res, next) => {
-            const email = req.decoded.email;
-            const user = await userCollection.findOne({ userEmail: email });
-            if (user?.userRole !== 'admin') {
-                return res.status(403).send({ message: 'Forbidden: Admins only' });
-            }
-            next();
-        };
 
 
 
-        app.get('/users', verifyToken, verifyAdmin, async (req, res) => {
+        app.get('/users', verifyToken, async (req, res) => {
             const result = await userCollection.find().toArray()
             res.send(result)
         })
 
-        app.get('/users/role/:email', verifyToken, async (req, res) => {
+        app.get('/users/role/:email', async (req, res) => {
             const email = req.params.email;
             const user = await userCollection.findOne({ userEmail: email });
             if (!user) {
@@ -89,7 +81,7 @@ async function run() {
             res.send({ userRole: user.userRole || 'user' });
         });
 
-        app.get('/medicines', verifyToken, async (req, res) => {
+        app.get('/medicines', async (req, res) => {
 
             const result = await medicineCollection.find().toArray()
             res.send(result)
@@ -133,7 +125,7 @@ async function run() {
             const result = await advertisementCollection.find({ status: true }).toArray();
             res.send(result);
         });
-        app.get('/cart', verifyToken, verifyAdmin, async (req, res) => {
+        app.get('/cart', verifyToken, async (req, res) => {
             const result = await cartCollection.find().toArray();
             res.send(result);
         });
@@ -146,30 +138,30 @@ async function run() {
 
 
 
-        app.delete('/advertisements/:id', verifyToken, verifyAdmin, async (req, res) => {
+        app.delete('/advertisements/:id', async (req, res) => {
             const id = req.params.id
             const result = await advertisementCollection.deleteOne({ _id: new ObjectId(id) })
             res.send(result)
         })
 
-        app.delete('/medicines/:id', verifyAdmin, async (req, res) => {
+        app.delete('/medicines/:id', async (req, res) => {
             const id = req.params.id
             const result = await medicineCollection.deleteOne({ _id: new ObjectId(id) })
             res.send(result)
         })
-        app.delete('/categories/:id', verifyAdmin, async (req, res) => {
+        app.delete('/categories/:id', async (req, res) => {
             const id = req.params.id
             const result = await categoryCollection.deleteOne({ _id: new ObjectId(id) })
             res.send(result)
         })
 
-        app.delete('/cart/clear/:email', verifyToken, async (req, res) => {
+        app.delete('/cart/clear/:email', async (req, res) => {
             const email = req.params.email;
             const result = await cartCollection.deleteMany({ userEmail: email });
             res.send(result);
         });
 
-        app.delete('/cart/:id', verifyToken, async (req, res) => {
+        app.delete('/cart/:id', async (req, res) => {
             const id = req.params.id;
             const result = await cartCollection.deleteOne({ _id: new ObjectId(id) });
             res.send(result);
@@ -177,8 +169,16 @@ async function run() {
 
 
 
-
-        app.post('/medicines', verifyToken, verifyAdmin, async (req, res) => {
+        app.get('/medicines/seller/:email', async (req, res) => {
+            const sellerEmail = req.params.email;
+            try {
+                const medicines = await medicineCollection.find({ userEmail: sellerEmail }).toArray();
+                res.send(medicines);
+            } catch (error) {
+                res.status(500).send({ message: 'Server Error' });
+            }
+        });
+        app.post('/medicines', verifyToken, async (req, res) => {
             const newMedicine = req.body
             newMedicine.createdAt = new Date();
             const result = await medicineCollection.insertOne(newMedicine)
@@ -187,7 +187,7 @@ async function run() {
 
 
 
-        app.post('/categories', verifyToken, verifyAdmin, async (req, res) => {
+        app.post('/categories', async (req, res) => {
             const category = req.body;
 
             if (!category.name || !category.image) {
@@ -220,7 +220,7 @@ async function run() {
             res.send(result);
         });
 
-        app.post('/cart', verifyToken, async (req, res) => {
+        app.post('/cart', async (req, res) => {
             const cartItem = req.body;
             const existingItem = await cartCollection.findOne({
                 userEmail: cartItem.userEmail,
@@ -234,7 +234,7 @@ async function run() {
             const result = await cartCollection.insertOne(cartItem);
             res.send(result);
         });
-        app.get('/invoice/payment/:transactionId', async (req, res) => {
+        app.get('/invoice/payment/:transactionId', verifyToken, async (req, res) => {
             const transactionId = req.params.transactionId;
 
             try {
@@ -272,13 +272,10 @@ async function run() {
 
             try {
                 const payments = await paymentCollection.find({
-                    sellerEmail: { $in: [sellerEmail] }
+                    sellerEmail: sellerEmail
                 }).toArray();
+                res.send(payments);
 
-
-                const filtered = payments.filter(payment => payment.sellerEmail?.includes(sellerEmail));
-
-                res.send(filtered);
             } catch (error) {
                 res.status(500).send({ error: 'Failed to fetch seller payments' });
             }
@@ -286,7 +283,7 @@ async function run() {
 
 
 
-        app.get('/payments', verifyToken, verifyAdmin, async (req, res) => {
+        app.get('/payments', verifyToken, async (req, res) => {
             const email = req.params.email;
             try {
                 const result = await paymentCollection
@@ -302,7 +299,7 @@ async function run() {
 
 
 
-        app.post('/create-payment-intent', verifyToken, async (req, res) => {
+        app.post('/create-payment-intent', async (req, res) => {
             try {
                 const { subTotal } = req.body;
                 if (!subTotal || subTotal <= 0) {
@@ -323,7 +320,7 @@ async function run() {
         });
 
 
-        app.post('/payments', verifyToken, async (req, res) => {
+        app.post('/payments', async (req, res) => {
             try {
                 const paymentData = req.body;
 
@@ -344,7 +341,7 @@ async function run() {
                 res.status(500).json({ error: 'Failed to save payment' });
             }
         });
-        app.patch('/payments/:id', verifyToken, (req, res) => {
+        app.patch('/payments/:id', (req, res) => {
             const id = req.params.id;
             const { status } = req.body;
 
@@ -369,7 +366,7 @@ async function run() {
         });
 
 
-        app.patch('/advertisements/:id', verifyToken, async (req, res) => {
+        app.patch('/advertisements/:id', async (req, res) => {
             const id = req.params.id;
             const { status } = req.body;
 
@@ -392,35 +389,49 @@ async function run() {
         });
 
         app.put('/medicines/:id', async (req, res) => {
-            const { id } = req.params;
-            const updatedMedicine = req.body;
-
-            const result = await medicineCollection.updateOne(
-                { _id: new ObjectId(id) },
-                {
-                    $set: {
-                        itemName: updatedMedicine.itemName,
-                        genericName: updatedMedicine.genericName,
-                        description: updatedMedicine.description,
-                        category: updatedMedicine.category,
-                        company: updatedMedicine.company,
-                        massUnit: updatedMedicine.massUnit,
-                        price: updatedMedicine.price,
-                        discount: updatedMedicine.discount,
-                        image: updatedMedicine.image,
-                    }
+            try {
+                const { id } = req.params;
+                if (!ObjectId.isValid(id)) {
+                    return res.status(400).send({ message: 'Invalid ID format' });
                 }
-            );
 
-            res.send(result);
+                const updatedMedicine = req.body;
+
+                const result = await medicineCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    {
+                        $set: {
+                            itemName: updatedMedicine.itemName,
+                            genericName: updatedMedicine.genericName,
+                            description: updatedMedicine.description,
+                            category: updatedMedicine.category,
+                            company: updatedMedicine.company,
+                            massUnit: updatedMedicine.massUnit,
+                            price: updatedMedicine.price,
+                            discount: updatedMedicine.discount,
+                            image: updatedMedicine.image,
+                        }
+                    }
+                );
+
+                if (result.matchedCount === 0) {
+                    return res.status(404).send({ message: 'Medicine not found' });
+                }
+
+                res.send(result);
+            } catch (error) {
+                console.error('Update Medicine Error:', error);
+                res.status(500).send({ message: 'Internal Server Error', error: error.message });
+            }
         });
 
 
-        app.put('/users/:id/role', verifyToken, verifyAdmin, async (req, res) => {
+
+        app.put('/users/:id/role', async (req, res) => {
             const { id } = req.params;
             const { role } = req.body;
 
-            if (!['user', 'seller'].includes(role)) {
+            if (!['user', 'seller', 'admin'].includes(role)) {
                 return res.status(400).json({ message: 'Invalid role' });
             }
 
@@ -439,7 +450,7 @@ async function run() {
             res.json({ message: 'Role updated successfully' });
         });
 
-        app.patch('/users/:email', verifyToken, async (req, res) => {
+        app.patch('/users/:email', async (req, res) => {
             const email = req.params.email;
             const { userName, userphoto } = req.body;
 
