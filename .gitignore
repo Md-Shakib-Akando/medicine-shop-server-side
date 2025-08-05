@@ -1,4 +1,5 @@
 node_modules
 .env
 git push
-medicine-shop-a36b4-firebase-adminsdk-fbsvc-889b30cd49.json
+
+.vercel
