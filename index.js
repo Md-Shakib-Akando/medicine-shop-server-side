@@ -14,7 +14,7 @@ app.use(express.json());
 
 
 
-// const serviceAccount = require("./medicine-shop-a36b4-firebase-adminsdk-fbsvc-889b30cd49.json");
+const serviceAccount = require("./medicine-shop-a36b4-firebase-adminsdk-fbsvc-889b30cd49.json");
 
 admin.initializeApp({
     credential: admin.credential.cert(serviceAccount)
